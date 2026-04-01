@@ -1,12 +1,14 @@
 const noteModel = require('../model/note.models')
 
 
+
 async function createNote(req,res){
     const {title, content} = req.body
 
     const note = await noteModel.create({
         title: title,
-        content:content
+        content:content,
+        user: req.user.id
     })
 
     res.status(200).json({
@@ -16,7 +18,7 @@ async function createNote(req,res){
 }
 
 async function getAllNote(req,res){
-    const data = await noteModel.find()
+    const data = await noteModel.find({ user: req.user.id})
 
     res.status(200).json({
         message: "all notes are found successfully",
@@ -24,7 +26,16 @@ async function getAllNote(req,res){
     })
 }
 async function getSingleNote(req,res){
-    const data = await noteModel.findById(req.params.id)
+    const data = await noteModel.findOne({
+        _id: req.params.id,
+        user: req.user.id
+    })
+
+    if(!data){
+        return res.status(400).json({
+            message: "data not found"
+        })
+    }
 
     res.status(200).json({
         message: "all notes are found successfully",
@@ -32,15 +43,23 @@ async function getSingleNote(req,res){
     })
 }
 
-
 async function update(req,res){
-    const data = await noteModel.findById(req.params.id)
+    const data = await noteModel.findOneAndUpdate({
+         _id: req.params.id,
+        user: req.user.id
+    },
+ req.body,
+        {new: true})
 
     if(!data){
-        res.status(404).json({message: "invalid"})
+       return res.status(400).json(
+        {message: "data not found"},
+       
+    )
     }
 
-    data.title = req.body.title
+    
+    
 
     res.status(200).json({
         message: "updated successfully",
@@ -49,7 +68,10 @@ async function update(req,res){
 }
 
 async function Delete(req, res){
-    const data = await noteModel.findByIdAndDelete(req.params.id)
+    const data = await noteModel.findOneAndDelete({
+        _id: req.params.id,
+        user : req.user.id
+    }, req.id)
      if (!data) {
             return res.status(404).json({
                 message: "Note not found"
@@ -58,7 +80,7 @@ async function Delete(req, res){
 
     res.status(200).json({
         message: "delete Successfully",
-        data
+        
     })
 }
   
